@@ -91,6 +91,17 @@ The authoritative QR is always the one printed by `npm start` in the terminal.
   Expo and run `npm start` again to get a fresh QR code.
 - **Phone on the same Wi-Fi cannot open the LAN link** — use `npm start`
   (tunnel), which does not depend on local network or firewall rules.
+- **`Cannot find module 'metro/src/lib/TerminalReporter'`** — a broken or partial
+  `node_modules`. Delete it and install from the lockfile:
+
+  ```powershell
+  Remove-Item -Recurse -Force node_modules
+  npm ci
+  npm start
+  ```
+
+  If it still happens, confirm `git log -1 --oneline` matches the latest commit,
+  run `git checkout -- .` to discard any local lockfile changes, and repeat.
 
 ## Requests API used by the app
 
