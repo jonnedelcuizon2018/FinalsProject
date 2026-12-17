@@ -1,181 +1,177 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
-import api from '../api/axios';
-
-function formatDate(dateString) {
-  if (!dateString) return '—';
-  const date = new Date(dateString);
-  if (Number.isNaN(date.getTime())) return dateString;
-  return date.toLocaleDateString(undefined, {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  });
-}
+import { Link } from 'react-router-dom'
+import {
+  ArrowRightIcon,
+  CheckCircleIcon,
+  DatabaseIcon,
+  FingerprintIcon,
+  ShieldCheckIcon,
+  SparkIcon,
+  UserIcon,
+} from '../components/Icons'
+import { useAuth } from '../context/AuthContext'
+import {
+  formatAccountId,
+  formatLongDate,
+  formatRelativeTime,
+  getGreeting,
+  getInitials,
+} from '../lib/format'
 
 export default function DashboardPage() {
-  const { user, logout, refreshUser } = useAuth();
-  const navigate = useNavigate();
-  const [loggingOut, setLoggingOut] = useState(false);
-  const [refreshing, setRefreshing] = useState(false);
-  const [refreshStatus, setRefreshStatus] = useState(null);
-
-  const handleLogout = async () => {
-    setLoggingOut(true);
-    try {
-      await logout();
-      navigate('/login', { replace: true });
-    } finally {
-      setLoggingOut(false);
-    }
-  };
-
-  const handleRefresh = async () => {
-    setRefreshing(true);
-    setRefreshStatus(null);
-    try {
-      const response = await api.get('/api/user');
-      await refreshUser().catch(() => {});
-      const name = response.data?.user?.name || user?.name || 'user';
-      setRefreshStatus({
-        type: 'success',
-        message: `Session verified successfully. Profile data is up to date for ${name}.`,
-      });
-    } catch {
-      setRefreshStatus({
-        type: 'error',
-        message: 'Failed to verify session. Please try signing in again.',
-      });
-    } finally {
-      setRefreshing(false);
-    }
-  };
+  const { user, session } = useAuth()
+  const firstName = user?.name?.split(' ')[0] || 'there'
+  const initials = getInitials(user?.name)
+  const joined = formatLongDate(user?.created_at)
+  const signedInAt = formatRelativeTime(session?.last_used_at)
 
   return (
-    <div className="min-h-screen bg-slate-50">
-      {/* Top Navigation Bar */}
-      <nav className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-white">
-              <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-              </svg>
-            </div>
-            <span className="text-lg font-semibold text-slate-900">Auth System</span>
-          </div>
-          <div className="flex items-center gap-4">
-            <span className="hidden text-sm text-slate-600 sm:block">{user?.email}</span>
-            <button
-              onClick={handleLogout}
-              disabled={loggingOut}
-              className="inline-flex items-center rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 shadow-sm transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {loggingOut ? 'Logging out...' : 'Logout'}
-            </button>
-          </div>
-        </div>
-      </nav>
+    <div className="page-stack">
+      <section className="welcome-panel">
+        <div className="welcome-panel__glow" aria-hidden="true" />
+        <div className="welcome-panel__grid" aria-hidden="true" />
 
-      {/* Main Content */}
-      <main className="mx-auto max-w-5xl px-4 py-10 sm:px-6 lg:px-8">
-        <div className="mb-8">
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Dashboard</h1>
-          <p className="mt-1 text-slate-600">
-            Welcome back, <span className="font-medium text-slate-900">{user?.name}</span>.
+        <div className="welcome-panel__content">
+          <span className="eyebrow eyebrow--light">Account overview</span>
+          <h1>
+            Good {getGreeting()}, <em>{firstName}.</em>
+          </h1>
+          <p>
+            You are signed in and your protected space is ready. Your account
+            details and active session are shown below.
+          </p>
+          <span className="verified-pill">
+            <CheckCircleIcon size={16} />
+            Identity verified
+          </span>
+        </div>
+
+        <div className="welcome-orbit" aria-hidden="true">
+          <span className="welcome-orbit__ring welcome-orbit__ring--outer" />
+          <span className="welcome-orbit__ring welcome-orbit__ring--inner" />
+          <span className="welcome-orbit__avatar">{initials}</span>
+          <span className="orbit-chip orbit-chip--top">
+            <ShieldCheckIcon size={14} />
+            Sanctum
+          </span>
+          <span className="orbit-chip orbit-chip--bottom">
+            <span className="orbit-chip__dot" />
+            Session active
+          </span>
+        </div>
+      </section>
+
+      <div className="section-heading">
+        <div>
+          <span className="eyebrow">Your space</span>
+          <h2>Account at a glance</h2>
+        </div>
+        <Link className="text-link" to="/security">
+          Review security
+          <ArrowRightIcon size={16} />
+        </Link>
+      </div>
+
+      <div className="dashboard-grid">
+        <section className="card account-card">
+          <header className="card-heading">
+            <span className="card-heading__icon">
+              <UserIcon size={20} />
+            </span>
+            <div>
+              <h2>Account details</h2>
+              <p>The information attached to your Northgate account.</p>
+            </div>
+          </header>
+
+          <div className="detail-list">
+            <div className="detail-row">
+              <span className="detail-row__label">Full name</span>
+              <strong className="detail-row__value">{user?.name}</strong>
+            </div>
+            <div className="detail-row">
+              <span className="detail-row__label">Email address</span>
+              <strong className="detail-row__value detail-row__value--email">
+                {user?.email}
+              </strong>
+            </div>
+            <div className="detail-row">
+              <span className="detail-row__label">Account ID</span>
+              <code className="account-code">{formatAccountId(user?.id)}</code>
+            </div>
+            <div className="detail-row">
+              <span className="detail-row__label">Member since</span>
+              <strong className="detail-row__value">{joined}</strong>
+            </div>
+          </div>
+
+          <footer className="card-footer">
+            <span className="status-pill status-pill--success">
+              <CheckCircleIcon size={14} />
+              Account active
+            </span>
+            <span className="card-footer__hint">Only visible to you</span>
+          </footer>
+        </section>
+
+        <section className="session-card">
+          <div className="session-card__top">
+            <span className="session-card__icon">
+              <FingerprintIcon size={23} />
+            </span>
+            <span className="live-pill">
+              <span className="live-pill__dot" />
+              Live session
+            </span>
+          </div>
+
+          <div className="session-card__body">
+            <span className="eyebrow eyebrow--light">Current session</span>
+            <h2>Securely signed in.</h2>
+            <p>
+              This browser holds a personal access token issued by Laravel
+              Sanctum. Every protected request is checked before data is returned.
+            </p>
+
+            <div className="session-stats">
+              <div>
+                <span>Last active</span>
+                <strong>{signedInAt}</strong>
+              </div>
+              <div>
+                <span>Token</span>
+                <strong>{session?.name ?? 'web-app'}</strong>
+              </div>
+            </div>
+          </div>
+
+          <Link to="/security" className="session-card__link">
+            View session details
+            <ArrowRightIcon size={17} />
+          </Link>
+        </section>
+      </div>
+
+      <section className="integration-card">
+        <span className="integration-card__icon">
+          <DatabaseIcon size={23} />
+        </span>
+        <div className="integration-card__copy">
+          <span className="eyebrow">Backend connection</span>
+          <h2>Laravel API is responding</h2>
+          <p>
+            This page loaded account data from your protected profile endpoint.
+            Frontend and backend are connected successfully.
           </p>
         </div>
-
-        <div className="grid gap-6 lg:grid-cols-3">
-          {/* Account Information Card */}
-          <section className="lg:col-span-2">
-            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-              <div className="border-b border-slate-200 px-6 py-4">
-                <h2 className="text-base font-semibold text-slate-900">Account Information</h2>
-                <p className="mt-0.5 text-sm text-slate-500">
-                  Your profile details fetched from the protected API.
-                </p>
-              </div>
-              <div className="px-6 py-5">
-                <dl className="divide-y divide-slate-100">
-                  <div className="grid grid-cols-1 gap-1 py-4 sm:grid-cols-3 sm:gap-4 sm:py-5">
-                    <dt className="text-sm font-medium text-slate-500">Full Name</dt>
-                    <dd className="text-sm font-medium text-slate-900 sm:col-span-2">
-                      {user?.name || '—'}
-                    </dd>
-                  </div>
-                  <div className="grid grid-cols-1 gap-1 py-4 sm:grid-cols-3 sm:gap-4 sm:py-5">
-                    <dt className="text-sm font-medium text-slate-500">Email Address</dt>
-                    <dd className="text-sm text-slate-900 sm:col-span-2">{user?.email || '—'}</dd>
-                  </div>
-                  <div className="grid grid-cols-1 gap-1 py-4 sm:grid-cols-3 sm:gap-4 sm:py-5">
-                    <dt className="text-sm font-medium text-slate-500">Account ID</dt>
-                    <dd className="text-sm text-slate-900 sm:col-span-2">
-                      <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 font-mono text-xs font-medium text-slate-700">
-                        #{user?.id ?? '—'}
-                      </span>
-                    </dd>
-                  </div>
-                  <div className="grid grid-cols-1 gap-1 py-4 sm:grid-cols-3 sm:gap-4 sm:py-5">
-                    <dt className="text-sm font-medium text-slate-500">Member Since</dt>
-                    <dd className="text-sm text-slate-900 sm:col-span-2">
-                      {formatDate(user?.created_at)}
-                    </dd>
-                  </div>
-                </dl>
-              </div>
-            </div>
-          </section>
-
-          {/* Session Actions */}
-          <section className="space-y-6">
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-              <h2 className="text-base font-semibold text-slate-900">Session</h2>
-              <p className="mt-1 text-sm text-slate-500">
-                Verify your token and refresh profile data from <code className="rounded bg-slate-100 px-1 py-0.5 text-xs">GET /api/user</code>.
-              </p>
-              <button
-                onClick={handleRefresh}
-                disabled={refreshing}
-                className="mt-4 flex w-full items-center justify-center rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {refreshing ? (
-                  <>
-                    <svg className="mr-2 h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none">
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
-                    </svg>
-                    Verifying...
-                  </>
-                ) : (
-                  'Verify Session / Refresh Profile'
-                )}
-              </button>
-
-              {refreshStatus && (
-                <div
-                  className={`mt-4 rounded-lg border px-3 py-2.5 text-sm ${
-                    refreshStatus.type === 'success'
-                      ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                      : 'border-red-200 bg-red-50 text-red-700'
-                  }`}
-                  role="status"
-                >
-                  {refreshStatus.message}
-                </div>
-              )}
-            </div>
-
-            <div className="rounded-2xl border border-indigo-100 bg-indigo-50 p-6">
-              <h3 className="text-sm font-semibold text-indigo-900">Protected Route</h3>
-              <p className="mt-1 text-sm text-indigo-700">
-                This page is guarded by <code className="rounded bg-indigo-100 px-1 py-0.5 text-xs">auth:sanctum</code> on the API and a client-side route guard. Your Bearer token is attached to every request automatically.
-              </p>
-            </div>
-          </section>
+        <div className="endpoint-badge">
+          <span className="endpoint-badge__method">GET</span>
+          <span className="endpoint-badge__path">/api/user</span>
+          <span className="endpoint-badge__status">
+            <SparkIcon size={13} />
+            live
+          </span>
         </div>
-      </main>
+      </section>
     </div>
-  );
+  )
 }

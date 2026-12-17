@@ -49,8 +49,8 @@ class User extends Authenticatable
         ];
     }
 
-    public function tasks(): HasMany
+    public function serviceRequests(): HasMany
     {
-        return $this->hasMany(Task::class);
+        return $this->hasMany(ServiceRequest::class);
     }
 }

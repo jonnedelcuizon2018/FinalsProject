@@ -1,129 +1,159 @@
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import axios from 'axios';
-import { useAuth } from '../context/AuthContext';
+import { useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import AuthLayout from '../components/AuthLayout'
+import FormField from '../components/FormField'
+import { ArrowRightIcon, LockIcon, MailIcon, SparkIcon } from '../components/Icons'
+import { useAuth } from '../context/AuthContext'
+import { isEmailAddress, pickFieldErrors } from '../lib/formErrors'
+
+const initialValues = {
+  email: '',
+  password: '',
+}
 
 export default function LoginPage() {
-  const { login } = useAuth();
-  const navigate = useNavigate();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState(null);
-  const [submitting, setSubmitting] = useState(false);
+  const { login } = useAuth()
+  const navigate = useNavigate()
+  const location = useLocation()
+  const [values, setValues] = useState(initialValues)
+  const [errors, setErrors] = useState({})
+  const [formError, setFormError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setError(null);
-    setSubmitting(true);
+  const destination = location.state?.from || '/dashboard'
+
+  function updateValue(field, value) {
+    setValues((current) => ({ ...current, [field]: value }))
+    setErrors((current) => ({ ...current, [field]: '' }))
+    setFormError('')
+  }
+
+  function validate() {
+    const nextErrors = {}
+
+    if (!values.email.trim()) {
+      nextErrors.email = 'Enter the email address for your account.'
+    } else if (!isEmailAddress(values.email.trim())) {
+      nextErrors.email = 'Enter a valid email address.'
+    }
+
+    if (!values.password) {
+      nextErrors.password = 'Enter your password.'
+    }
+
+    setErrors(nextErrors)
+    return Object.keys(nextErrors).length === 0
+  }
+
+  async function handleSubmit(event) {
+    event.preventDefault()
+    setFormError('')
+
+    if (!validate()) return
+
+    setSubmitting(true)
+
     try {
-      await login(email, password);
-      navigate('/dashboard', { replace: true });
-    } catch (err) {
-      if (axios.isAxiosError(err)) {
-        const message =
-          err.response?.data?.message ||
-          (err.response?.status === 401
-            ? 'Invalid credentials'
-            : 'Unable to sign in. Please try again.');
-        setError(message);
+      await login({
+        email: values.email.trim(),
+        password: values.password,
+      })
+      navigate(destination, { replace: true })
+    } catch (error) {
+      const fieldErrors = pickFieldErrors(error)
+
+      if (Object.keys(fieldErrors).length > 0) {
+        setErrors(fieldErrors)
       } else {
-        setError('An unexpected error occurred. Please try again.');
+        setFormError(error.message)
       }
     } finally {
-      setSubmitting(false);
+      setSubmitting(false)
     }
-  };
+  }
+
+  function fillDemoAccount() {
+    setValues({
+      email: 'demo@northgate.test',
+      password: 'Demo1234!',
+    })
+    setErrors({})
+    setFormError('')
+  }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-slate-50 via-white to-indigo-50 px-4 py-12">
-      <div className="w-full max-w-md">
-        <div className="mb-8 text-center">
-          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-lg shadow-indigo-200">
-            <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-            </svg>
-          </div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Welcome back</h1>
-          <p className="mt-1 text-sm text-slate-600">Sign in to your account</p>
+    <AuthLayout>
+      <div className="auth-form">
+        <div className="auth-heading">
+          <span className="eyebrow">Welcome back</span>
+          <h2>Sign in to your account</h2>
+          <p>Enter your details to continue to your protected dashboard.</p>
         </div>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
-          {error && (
-            <div
-              className="mb-5 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
-              role="alert"
-            >
-              <div className="flex items-start gap-2">
-                <svg className="mt-0.5 h-4 w-4 flex-shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                  <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
-                </svg>
-                <span>{error}</span>
-              </div>
-            </div>
-          )}
+        {formError ? (
+          <div className="form-alert" role="alert">
+            <span className="form-alert__mark">!</span>
+            <p>{formError}</p>
+          </div>
+        ) : null}
 
-          <form onSubmit={handleSubmit} className="space-y-5">
-            <div>
-              <label htmlFor="email" className="block text-sm font-medium text-slate-700">
-                Email address
-              </label>
-              <input
-                id="email"
-                name="email"
-                type="email"
-                autoComplete="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2.5 text-slate-900 shadow-sm placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-                placeholder="you@example.com"
-              />
-            </div>
+        <form className="auth-form__fields" onSubmit={handleSubmit} noValidate>
+          <FormField
+            id="email"
+            label="Email address"
+            type="email"
+            icon={MailIcon}
+            value={values.email}
+            onChange={(event) => updateValue('email', event.target.value)}
+            placeholder="you@example.com"
+            autoComplete="email"
+            inputMode="email"
+            error={errors.email}
+            disabled={submitting}
+          />
 
-            <div>
-              <label htmlFor="password" className="block text-sm font-medium text-slate-700">
-                Password
-              </label>
-              <input
-                id="password"
-                name="password"
-                type="password"
-                autoComplete="current-password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2.5 text-slate-900 shadow-sm placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
-                placeholder="••••••••"
-              />
-            </div>
+          <FormField
+            id="password"
+            label="Password"
+            type="password"
+            icon={LockIcon}
+            value={values.password}
+            onChange={(event) => updateValue('password', event.target.value)}
+            placeholder="Enter your password"
+            autoComplete="current-password"
+            error={errors.password}
+            disabled={submitting}
+          />
 
-            <button
-              type="submit"
-              disabled={submitting}
-              className="flex w-full items-center justify-center rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
-            >
+          <button className="button button--primary" type="submit" disabled={submitting}>
+            <span>{submitting ? 'Signing in…' : 'Sign in'}</span>
+            <span className="button__icon">
               {submitting ? (
-                <>
-                  <svg className="mr-2 h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
-                  </svg>
-                  Signing in...
-                </>
+                <span className="button__spinner" aria-hidden="true" />
               ) : (
-                'Sign in'
+                <ArrowRightIcon />
               )}
-            </button>
-          </form>
+            </span>
+          </button>
+        </form>
 
-          <p className="mt-6 text-center text-sm text-slate-600">
-            Don&apos;t have an account?{' '}
-            <Link to="/register" className="font-medium text-indigo-600 hover:text-indigo-700">
-              Create one
-            </Link>
-          </p>
+        <p className="auth-switch">
+          New to Northgate? <Link to="/register">Create an account</Link>
+        </p>
+
+        <div className="demo-card">
+          <span className="demo-card__icon">
+            <SparkIcon size={17} />
+          </span>
+          <div className="demo-card__copy">
+            <strong>Presentation shortcut</strong>
+            <span>Fill in the seeded demo account.</span>
+          </div>
+          <button type="button" className="demo-card__button" onClick={fillDemoAccount}>
+            Use demo
+          </button>
         </div>
       </div>
-    </div>
-  );
+    </AuthLayout>
+  )
 }

@@ -8,18 +8,18 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('tasks', function (Blueprint $table) {
+        Schema::create('service_requests', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
-            $table->string('title', 100);
-            $table->text('description')->nullable();
-            $table->string('status')->default('pending');
+            $table->string('subject', 100);
+            $table->text('details')->nullable();
+            $table->string('status', 20)->default('open');
             $table->timestamps();
         });
     }
 
     public function down(): void
     {
-        Schema::dropIfExists('tasks');
+        Schema::dropIfExists('service_requests');
     }
 };
