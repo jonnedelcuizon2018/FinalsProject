@@ -43,6 +43,18 @@ another Wi-Fi, or mobile data. Only the Expo tunnel address is needed; the API
 travels through the same tunnel to Laravel. The tunnel URL changes whenever Expo
 restarts, so always scan the current QR code.
 
+**First time on a computer:** Expo's default tunnel provider requires a (free)
+Expo account login to create the signed tunnel URL. Run this once before
+`npm start`:
+
+```powershell
+npx expo login
+```
+
+If you see `Couldn't create a signed tunnel URL for this project. You're not
+logged in to your Expo account`, either run `npx expo login` (create an account
+at https://expo.dev/signup) or use `npm run start:lan` on the same Wi-Fi.
+
 ### Same Wi-Fi only (faster, optional)
 
 ```powershell
@@ -89,6 +101,9 @@ The authoritative QR is always the one printed by `npm start` in the terminal.
   (`php artisan serve --host=0.0.0.0 --port=8000` in `backend/`).
 - **Expo Go cannot open the tunnel link** — check the PC has internet, then stop
   Expo and run `npm start` again to get a fresh QR code.
+- **`Couldn't create a signed tunnel URL ... You're not logged in`** — run
+  `npx expo login` once on that computer (free Expo account), then `npm start`;
+  or use `npm run start:lan` when the phone and PC are on the same Wi-Fi.
 - **Phone on the same Wi-Fi cannot open the LAN link** — use `npm start`
   (tunnel), which does not depend on local network or firewall rules.
 - **`Cannot find module 'metro/src/lib/TerminalReporter'`** — a broken or partial

@@ -76,6 +76,11 @@ npm start
 terminal with **Expo Go** on any phone with internet — the same Wi-Fi, another
 network, or mobile data. No `.env` editing and no per-phone setup is needed.
 
+> **New computer:** run `npx expo login` once with a free Expo account before
+> `npm start`. Expo's default tunnel provider needs that login to create the
+> signed tunnel URL. If the PC and phone are on the same Wi-Fi, `npm run start:lan`
+> works without an Expo account.
+
 ### How the app finds the API without a hardcoded LAN address
 
 The app derives the server origin from the Expo dev-server URL that delivered the
